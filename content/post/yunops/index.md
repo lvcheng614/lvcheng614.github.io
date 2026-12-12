@@ -183,3 +183,34 @@ Kubernetes、CI/CD、可观测性及 AI 模型服务。
 
 本项目为个人技术实验与平台工程实践，
 不包含企业生产环境数据及内部业务资料。
+
+
+## 13. 平台运行界面展示
+
+以下为项目展示区域的临时占位素材，
+后续将随 YunOps 产品化建设更新为各模块实际运行界面。
+
+### 13.1 统一运维门户
+
+![统一运维门户](screenshots/01-dashboard.png)
+
+### 13.2 CI/CD 持续交付中心
+
+![CI/CD 持续交付中心](screenshots/02-cicd.png)
+
+### 13.3 AI 智能诊断中心
+
+![AI 智能诊断中心](screenshots/03-ai-diagnosis.png)
+
+### 13.4 统一可观测中心
+
+![统一可观测中心](screenshots/04-observability.png)
+
+### 13.5 SkyWalking 链路拓扑
+
+![SkyWalking 链路拓扑](screenshots/05-skywalking.png)
+
+### 13.6 Go Operator 故障恢复
+
+![Go Operator 故障恢复](screenshots/06-operator.png)
+
