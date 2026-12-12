@@ -1,0 +1,56 @@
+<div class="project-intro">
+    <div class="project-eyebrow">PROJECT PORTFOLIO</div>
+    <div class="project-intro-title">技术项目与实践</div>
+    <p>探索云原生基础设施、平台工程、自动化运维与 AI Infra。</p>
+</div>
+
+<div class="project-grid">
+    {{ range .Page.Params.projects }}
+    <div class="project-card">
+
+        <div class="project-cover {{ .theme }}">
+            <div class="project-number">
+                PROJECT {{ .number }}
+            </div>
+
+            <div class="project-cover-title">
+                {{ .name }}
+            </div>
+
+            <div class="project-cover-subtitle">
+                {{ .subtitle }}
+            </div>
+
+            <div class="project-decoration">
+                {{ .symbol }}
+            </div>
+        </div>
+
+        <div class="project-body">
+
+            <div class="project-status">
+                {{ .status }}
+            </div>
+
+            <div class="project-title">
+                {{ .title }}
+            </div>
+
+            <div class="project-description">
+                {{ .description }}
+            </div>
+
+            <div class="project-tags">
+                {{ range .tags }}
+                <span>{{ . }}</span>
+                {{ end }}
+            </div>
+
+            <a class="project-link" href="{{ .url }}">
+                查看项目详情 →
+            </a>
+
+        </div>
+    </div>
+    {{ end }}
+</div>
