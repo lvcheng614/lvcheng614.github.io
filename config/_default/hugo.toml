@@ -1,0 +1,14 @@
+baseURL = "https://lvcheng614.github.io/"
+locale = "zh-CN"
+defaultContentLanguage = "zh"
+title = "吕成 · 云原生技术实验室"
+theme = "hugo-theme-stack"
+hasCJKLanguage = true
+enableRobotsTXT = true
+
+[pagination]
+pagerSize = 10
+
+[permalinks]
+post = "/p/:slug/"
+page = "/:slug/"

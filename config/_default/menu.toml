@@ -1,0 +1,62 @@
+[[main]]
+    identifier = "home"
+    name = "首页"
+    url = "/"
+    weight = 10
+    [main.params]
+        icon = "home"
+
+[[main]]
+    identifier = "posts"
+    name = "技术文章"
+    url = "/post/"
+    weight = 20
+    [main.params]
+        icon = "archives"
+
+[[main]]
+    identifier = "projects"
+    name = "项目作品"
+    url = "/projects/"
+    weight = 30
+    [main.params]
+        icon = "archives"
+
+[[main]]
+    identifier = "laboratory"
+    name = "个人实验室"
+    url = "/laboratory/"
+    weight = 40
+    [main.params]
+        icon = "archives"
+
+[[main]]
+    identifier = "categories"
+    name = "技术分类"
+    url = "/categories/"
+    weight = 50
+    [main.params]
+        icon = "categories"
+
+[[main]]
+    identifier = "search"
+    name = "文章搜索"
+    url = "/search/"
+    weight = 60
+    [main.params]
+        icon = "search"
+
+[[main]]
+    identifier = "about"
+    name = "关于我"
+    url = "/about/"
+    weight = 70
+    [main.params]
+        icon = "user"
+
+[[social]]
+    identifier = "github"
+    name = "GitHub"
+    url = "https://github.com/lvcheng614"
+    [social.params]
+        icon = "brand-github"
