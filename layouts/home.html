@@ -1,0 +1,41 @@
+{{ define "main" }}
+    {{- $paginator := partial "helper/paginator.html" . -}}
+
+    
+    <section class="tech-hero">
+        <div class="eyebrow">LVCHENG TECH LAB</div>
+
+        <h1>云原生技术实验室</h1>
+
+        <p>
+            Cloud Native · DevOps · SRE<br>
+            Platform Engineering · AI Infra
+        </p>
+
+        <p>
+            探索云原生基础设施、自动化运维、
+            平台工程与智能运维技术。
+        </p>
+
+        <div class="hero-links">
+            <a href="/projects/">项目作品</a>
+            <a class="secondary" href="/laboratory/">
+                个人实验室
+            </a>
+            <a class="secondary" href="/about/">关于我</a>
+        </div>
+    </section>
+
+    <section class="article-list">
+        {{ range $index, $element := $paginator.Pages }}
+            {{ partial "article-list/default" . }}
+        {{ end }}
+    </section>
+
+    {{- partial "pagination.html" . -}}
+    {{- partial "footer/footer" . -}}
+{{ end }}
+
+{{ define "right-sidebar" }}
+    {{ partial "sidebar/right.html" (dict "Context" . "Scope" "homepage") }}
+{{ end }}

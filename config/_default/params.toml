@@ -5,9 +5,9 @@ rssFullContent = true
     since = 2026
 
 [sidebar]
-    emoji = "☁️"
+    emoji = ""
     subtitle = "Cloud Native | DevOps | SRE | Platform Engineering | AI Infra"
-    avatar = "img/avatar.png"
+    avatar = "img/logo.svg"
 
 [article]
     headingAnchor = true

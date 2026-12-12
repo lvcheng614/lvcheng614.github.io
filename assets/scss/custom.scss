@@ -1,0 +1,101 @@
+/* LvCheng Tech Lab - Ocean Blue */
+
+:root {
+    --body-background: #eaf0f7;
+    --accent-color: #174e86;
+    --accent-color-darker: #081a35;
+    --accent-color-text: #ffffff;
+    --body-text-color: #52667e;
+
+    --card-background: #ffffff;
+    --card-background-selected: #e1ebf7;
+    --card-text-color-main: #132b46;
+    --card-text-color-secondary: #52667e;
+    --card-border-radius: 12px;
+    --article-line-height: 1.9;
+}
+
+:root[data-scheme="dark"] {
+    --body-background: #091524;
+    --accent-color: #65bcff;
+    --accent-color-darker: #9bd3ff;
+    --accent-color-text: #081a35;
+    --body-text-color: #a9bdd2;
+
+    --card-background: #13243a;
+    --card-background-selected: #1c3551;
+    --card-text-color-main: #e2edf8;
+    --card-text-color-secondary: #a9bdd2;
+    --card-text-color-tertiary: #829bb4;
+    --card-separator-color: #263e56;
+}
+
+.site-logo {
+    box-shadow: 0 6px 20px rgba(8, 26, 53, .18);
+}
+
+.tech-hero {
+    position: relative;
+    overflow: hidden;
+    box-sizing: border-box;
+    padding: 36px 32px;
+    border-radius: 14px;
+    color: #ffffff;
+    background:
+        linear-gradient(rgba(100,180,255,.07) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(100,180,255,.07) 1px, transparent 1px),
+        linear-gradient(135deg, #081a35, #164e86);
+    background-size: 28px 28px, 28px 28px, auto;
+    box-shadow: 0 8px 25px rgba(8,26,53,.16);
+    margin-bottom: 28px;
+}
+
+.tech-hero .eyebrow {
+    color: #72d6ff;
+    font-size: 1.2rem;
+    letter-spacing: 3px;
+    font-weight: 600;
+}
+
+.tech-hero h1 {
+    font-size: clamp(2.6rem, 4vw, 3.6rem);
+    margin: 18px 0 12px;
+    color: #ffffff;
+}
+
+.tech-hero p {
+    font-size: 1.45rem;
+    line-height: 1.8;
+    color: #c7dcef;
+}
+
+.tech-hero .hero-links {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px;
+    margin-top: 24px;
+}
+
+.tech-hero .hero-links a {
+    color: #ffffff;
+    padding: 11px 19px;
+    border-radius: 7px;
+    background: #216baf;
+    font-size: 1.4rem;
+    text-decoration: none;
+}
+
+.tech-hero .hero-links a:hover {
+    background: #3089cf;
+}
+
+.tech-hero .hero-links a.secondary {
+    border: 1px solid #779dc5;
+    background: transparent;
+}
+
+@media (max-width: 600px) {
+    .tech-hero {
+        padding: 24px 20px;
+    }
+}
