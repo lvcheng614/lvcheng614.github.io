@@ -3,7 +3,7 @@ title: "个人实验室 2.0：dnsmasq、Nginx 四七层转发与 APISIX 网络�
 date: 2026-12-13T18:46:57+08:00
 description: "从实际 DNS 查询、Nginx 配置和 Kubernetes Ingress 出发，拆解四类访问链路、TLS 透传及 SSH 本地端口转发。"
 draft: false
-tags: [DNS, dnsmasq, Nginx, APISIX, Kubernetes, SSH, 网络]
+tags: [DNS, DHCP, dnsmasq, Docker, Nginx, APISIX, Kubernetes, SSH, 网络]
 ---
 
 ## 1. 学习背景与目标
@@ -14,14 +14,18 @@ tags: [DNS, dnsmasq, Nginx, APISIX, Kubernetes, SSH, 网络]
 
 **脱敏说明：** 为适合公开技术博客，公网入口使用文档示例地址 `203.0.113.10`，私网统一替换为 `10.20.30.x`，保留原有主机末位、端口、域名和路由关系。ClusterIP、上游 DNS 地址、镜像仓库及请求 ID 不公开。下列地址不是可直接访问的实际环境地址；复现实验时应替换为自己的实际值。配置与日志为实际记录的节选或脱敏整理，并非完整配置备份。
 
+<!-- lab-network-dhcp-v2 -->
+
 ### 四种网络链路总览
 
 | 链路 | 访问路径 | 核心技术 |
 |---|---|---|
 | ① Windows 访问 Pod | Hosts → Nginx → APISIX → Service → Pod | 多级网关、四七层转发 |
 | ② Windows 访问 Jenkins | Hosts → Nginx → Jenkins | 七层反向代理 |
-| ③ Jenkins 访问 GitLab | dnsmasq 解析 → Nginx → GitLab | 内网 DNS、反向代理 |
+| ③ Jenkins 访问 GitLab | DHCP 下发网络参数；Docker DNS → dnsmasq 解析；Nginx → GitLab | DHCP、NetworkManager、Docker DNS、Docker Bridge、内网 DNS、反向代理 |
 | ④ Windows 访问 YunOps | SSH Tunnel → YunOps | SSH 本地端口转发 |
+
+注：表格为逻辑总览。DNS 查询与 HTTP 请求独立；DHCP 属于网络初始化，不是 HTTP 转发节点。Service 与 Pod 为逻辑关系，APISIX 可能直接访问 Endpoint。
 
 ## 2. 基础环境与组件职责
 
@@ -39,6 +43,10 @@ Kubernetes v1.33.13，节点为 Rocky Linux 9.6，容器运行时 containerd 1.7
 | 组件 | 职责 |
 | --- | --- |
 | Windows Hosts | 笔记本静态域名解析，返回公网入口 IP |
+| DHCP | 自动下发 IP、掩码、网关及 DNS（Jenkins 已实测） |
+| NetworkManager | 管理主机网络配置及 DNS |
+| Docker Embedded DNS | 容器内置 DNS，127.0.0.11，使用宿主机上游配置 |
+| Docker Bridge | 容器与宿主机网络通信 |
 | dnsmasq | Linux 内网客户端 DNS 解析、转发及缓存 |
 | Nginx HTTP | 七层虚拟主机匹配、反向代理、HTTP upstream 负载均衡 |
 | Nginx Stream | 四层 TCP 代理，将 TLS 数据透传至 APISIX |
@@ -49,7 +57,7 @@ Kubernetes v1.33.13，节点为 Rocky Linux 9.6，容器运行时 containerd 1.7
 
 ## 3. 整体网络架构（ASCII）
 
-图中实线为业务连接，DNS 解析单独画在旁边；不是业务数据必须穿过 DNS 服务。VPC / 子网 CIDR 和 CNI 类型本次没有采集，不做假定。
+图中实线为业务连接，DNS 解析单独画在旁边；不是业务数据必须穿过 DNS 服务。Jenkins DHCP 租约确认其所在子网为 /24（脱敏后 10.20.30.0/24）；整个 VPC CIDR 与 CNI 类型仍未核实。
 
 ```text
 +-----------------------------------------------------------+
@@ -199,7 +207,61 @@ apisix.lab.test.        0 IN A     10.20.30.160
 
 Ansible 和 Jenkins 的 `/etc/resolv.conf` 都由 NetworkManager 生成，首选地址为 dnsmasq 私网地址，之后还有两个上游 DNS。dnsmasq 启动日志显示它忽略自身地址，使用另外两个 DNS 转发查询。配置顺序不代表所有程序永远只查询首选地址。
 
-DHCP 是 Dynamic Host Configuration Protocol（动态主机配置协议）。dnsmasq 支持 DHCP，但当前未发现 `dhcp-range`，不能认为已经启用了 DHCP。本实验的 ECS 私网地址属于云网络配置，并非本次 dnsmasq 验证发放。
+DHCP（Dynamic Host Configuration Protocol，动态主机配置协议）用于自动配置 IP、掩码、网关及 DNS。dnsmasq 软件支持 DHCP，但现有配置未发现 `dhcp-range`，且 Jenkins 的 DHCP Server 标识为 `.253`，不是 dnsmasq 所在的 `.160`。本轮通过 NetworkManager 的 DHCP4 选项确认，云网络 DHCP 已将 dnsmasq 地址下发给 Jenkins。具体 VPC DHCP 选项集的控制台配置未核实。
+
+### 4.4 DHCP 自动下发与 Docker 内置 DNS（补充实测）
+
+2026-12-13 追加验证，以下地址沿用本文脱敏规则，上游 DNS 保持隐去。
+
+| DHCP 网络参数 | 实测值（脱敏） |
+|---|---|
+| DHCP Server Identifier | 10.20.30.253 |
+| Jenkins IPv4 | 10.20.30.181 |
+| 子网掩码 | 255.255.255.0 |
+| Jenkins 所在子网 | 10.20.30.0/24 |
+| 默认网关 | 10.20.30.253 |
+| DNS 列表 | 10.20.30.160（dnsmasq）及两个上游 DNS |
+| MTU | 1500 |
+
+Jenkins 主机检查命令（只读）：
+
+```bash
+nmcli connection show "System eth0" | grep -E 'ipv4.method|ipv4.dns|ipv4.ignore-auto-dns|ipv4.addresses|ipv4.gateway'
+nmcli -f DHCP4 device show eth0
+cat /etc/resolv.conf
+docker exec jenkins cat /etc/resolv.conf
+docker inspect jenkins --format '{{json .HostConfig.Dns}}'
+docker exec jenkins getent hosts gitlab.lab.local
+```
+
+关键输出（节选、脱敏）：
+
+```text
+ipv4.method:          auto
+ipv4.dns:             --
+ipv4.addresses:       --
+ipv4.gateway:         --
+ipv4.ignore-auto-dns: no
+
+dhcp_server_identifier = 10.20.30.253
+domain_name_servers = 10.20.30.160 [upstream DNS omitted]
+ip_address = 10.20.30.181
+routers = 10.20.30.253
+subnet_mask = 255.255.255.0
+interface_mtu = 1500
+```
+
+容器内 `/etc/resolv.conf` 的关键输出：
+
+```text
+nameserver 127.0.0.11
+options ndots:0
+# Based on host file: '/etc/resolv.conf' (internal resolver)
+# ExtServers: [host(10.20.30.160) ...]
+# Overrides: []
+```
+
+`docker inspect` 返回 `[]`，表示该容器没有单独指定 DNS；`docker exec jenkins getent hosts gitlab.lab.local` 返回 `10.20.30.160 gitlab.lab.local`，验证容器内解析正常。Docker 内置 DNS 在自定义网络中负责容器名称解析及向外部 DNS 转发。上游列表已确认，但未抓包确定单次查询所选服务器；上述结果也不代表已在容器内完成 HTTP 或 Git clone 验收。
 
 ## 5. 链路一：Windows 访问 Kubernetes 业务 Pod
 
@@ -340,28 +402,67 @@ server {
 
 ## 7. 链路三：Jenkins 访问 GitLab（本次实测通过）
 
-DNS 查询与业务请求是两次独立通信。
+第三条链路分为三个阶段：网络初始化、DNS 解析、业务请求。DHCP 与 DNS 不承载后续 HTTP 业务数据。
+
+### 7.1 网络初始化：DHCP + NetworkManager
 
 ```text
- DNS phase:
- Jenkins (.181) ---- DNS query :53 ----> dnsmasq (.160)
- Jenkins (.181) <--- A reply: .160 ----- dnsmasq (.160)
-
- HTTP phase:
- Jenkins (.181)
+ VPC DHCP Server (.253)
        |
-       | TCP 80, Host: gitlab.lab.local
+       | DHCP: IP / Mask / Gateway / DNS
        v
- Nginx (.160:80)
+ Jenkins Host (.181), eth0
        |
-       | proxy_pass via private network
+ NetworkManager -> /etc/resolv.conf
+       | DNS list: .160 + upstream DNS
+       v
+ Docker Embedded DNS upstream configuration
+       |
+ Jenkins Container: nameserver 127.0.0.11
+```
+
+### 7.2 DNS 解析：Docker DNS + dnsmasq
+
+```text
+ Jenkins Container
+       |
+       | Query: gitlab.lab.local
+       v
+ Docker Embedded DNS (127.0.0.11:53)
+       |
+       | Forward to configured upstream DNS
+       v
+ dnsmasq (.160:53)
+       |
+       | A reply: 10.20.30.160
+       v
+ Jenkins Container obtains gateway IP
+```
+
+该图表示已确认的 DNS 配置关系和预期查询路径。宿主机对 dnsmasq 的直接查询、容器内名称解析均已实测成功，未对容器单次 DNS 转发抓包。
+
+### 7.3 HTTP 请求：Docker Bridge + Nginx
+
+```text
+ Jenkins Container
+       |
+ Docker Bridge -> Jenkins Host (.181)
+       |
+       | VPC private network, TCP 80
+       | Host: gitlab.lab.local
+       v
+ Nginx Gateway (.160:80)
+       |
+       | server_name / proxy_pass
        v
  GitLab (.180:80)
        |
-       | HTTP 302 Location: /users/sign_in
-       v
- Response via Nginx -> Jenkins
+ Response via Nginx
 ```
+
+宿主机 HTTP 302 已验证；图中容器 HTTP 路径是配置及网络关系所支持的预期链路，容器内 HTTP 和 Git clone 尚待单独验收。
+
+### 7.4 Nginx 配置及宿主机 HTTP 验证
 
 Nginx 实际配置位于 `jenkins.conf` 中的第二个 server 块（节选）：
 
@@ -402,7 +503,7 @@ Server: nginx/1.30.4
 Location: http://gitlab.lab.local/users/sign_in
 ```
 
-这个结果确认 Jenkins 主机能够查询内网 DNS，并经 Nginx 获得 GitLab 的未登录跳转响应。它证明 HTTP 链路正常，不代表已经测试了 Git clone、账号鉴权或 Jenkins 容器内的 DNS 配置。`0 msec` 是工具的毫秒级显示结果，并非物理零延迟。
+这个结果确认 Jenkins 主机能够查询内网 DNS，并经 Nginx 获得 GitLab 的未登录跳转响应。它证明宿主机 HTTP 链路正常；补充实验已验证容器 DNS 配置和名称解析，但容器 HTTP、Git clone 和账号鉴权仍未验收。`0 msec` 是工具的毫秒级显示结果，并非物理零延迟。
 
 另外，`dig` 提示 `.local` 保留给 Multicast DNS（mDNS）。当前 Linux 实测成功，但其他客户端的解析行为可能不同。新建测试环境可考虑统一采用 `.test`；不必为此立即改动现有业务。
 
@@ -511,7 +612,9 @@ ps -ef | grep '[k]ubectl port-forward'
 | 项目 | 本轮证据与结论 |
 | --- | --- |
 | dnsmasq | 运行、监听、A/CNAME 查询实测通过 |
-| Jenkins → GitLab | DNS 与 HTTP 302 已实测通过 |
+| DHCP → Jenkins | DHCP 租约确认 IP、/24、网关及 dnsmasq 地址下发 |
+| Jenkins 容器 DNS | 127.0.0.11、上游列表及 getent 解析已验证；未抓包 |
+| Jenkins → GitLab | 宿主机 DNS 与 HTTP 302 已实测；容器 HTTP / Git clone 待验收 |
 | Nginx | 配置语法通过，bridge 与挂载确认 |
 | Windows → Jenkins | 配置确认，当前未重新验收 |
 | Windows → K8s HTTP/HTTPS | NodePort、Nginx、Ingress 配置确认，端到端访问待验收 |
@@ -525,6 +628,6 @@ ps -ef | grep '[k]ubectl port-forward'
 
 本次梳理形成四类访问链路：Windows 到 Kubernetes（HTTP 七层、HTTPS 四层两种分支）、Windows 到 Jenkins、Jenkins 到 GitLab、Windows 经 SSH 到 YunOps。
 
-核心理解：**Hosts / dnsmasq / CoreDNS 负责解析地址；Nginx / APISIX 负责代理或业务路由；SSH 负责加密隧道；Kubernetes 数据平面负责将请求交付给可用后端。**
+核心理解：**DHCP 负责网络参数下发，NetworkManager 管理主机配置；Hosts / Docker DNS / dnsmasq / CoreDNS 负责解析地址；Nginx / APISIX 负责代理或业务路由；SSH 负责加密隧道；Kubernetes 数据平面负责将请求交付给可用后端。**
 
 这套实验架构可以与企业的四层/七层负载均衡、Ingress、服务发现及统一运维入口进行原理对照。掌握技术的关键不是再装一遍组件，而是用真实配置、网络请求与响应把每一段链路解释清楚，并区分配置存在和运行验收成功。
