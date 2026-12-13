@@ -60,3 +60,13 @@
     url = "https://github.com/lvcheng614"
     [social.params]
         icon = "brand-github"
+
+# BEGIN TECH NOTES MENU (managed)
+[[main]]
+    identifier = "tech-notes"
+    name = "技术随笔"
+    url = "/notes/"
+    weight = 35
+    [main.params]
+        icon = "archives"
+# END TECH NOTES MENU (managed)
