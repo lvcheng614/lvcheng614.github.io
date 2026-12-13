@@ -110,3 +110,12 @@ readingTime: false
 - 业务链路压测
 - GPU 调度与大模型推理服务
 - 智能运维 Agent
+
+## 12. 专项技术实践
+
+- [RuoYi-Cloud 云原生微服务部署实践](/p/ruoyi-cloud/)
+- [Mall-Swarm 电商微服务云原生实践](/p/mall-swarm/)
+- [Kubernetes HPA 与 VPA 弹性伸缩实践](/p/kubernetes-autoscaling/)
+- [DevOps 与 GitOps 持续交付体系](/p/devops-gitops/)
+- [云原生统一可观测体系建设实践](/p/cloud-native-observability/)
+- [IaC 基础设施自动化与抢占式实例恢复](/p/infrastructure-as-code/)
