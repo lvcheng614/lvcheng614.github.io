@@ -14,6 +14,15 @@ tags: [DNS, dnsmasq, Nginx, APISIX, Kubernetes, SSH, 网络]
 
 **脱敏说明：** 为适合公开技术博客，公网入口使用文档示例地址 `203.0.113.10`，私网统一替换为 `10.20.30.x`，保留原有主机末位、端口、域名和路由关系。ClusterIP、上游 DNS 地址、镜像仓库及请求 ID 不公开。下列地址不是可直接访问的实际环境地址；复现实验时应替换为自己的实际值。配置与日志为实际记录的节选或脱敏整理，并非完整配置备份。
 
+### 四种网络链路总览
+
+| 链路 | 访问路径 | 核心技术 |
+|---|---|---|
+| ① Windows 访问 Pod | Hosts → Nginx → APISIX → Service → Pod | 多级网关、四七层转发 |
+| ② Windows 访问 Jenkins | Hosts → Nginx → Jenkins | 七层反向代理 |
+| ③ Jenkins 访问 GitLab | dnsmasq 解析 → Nginx → GitLab | 内网 DNS、反向代理 |
+| ④ Windows 访问 YunOps | SSH Tunnel → YunOps | SSH 本地端口转发 |
+
 ## 2. 基础环境与组件职责
 
 | 节点 | 脱敏私网地址 | 职责 |
