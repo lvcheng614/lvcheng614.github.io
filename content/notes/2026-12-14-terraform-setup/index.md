@@ -8,7 +8,7 @@ tags: [Terraform, IaC, Rocky Linux, Alibaba Cloud, DevOps]
 
 ## 一、安装 Terraform 本体
 
-在 Rocky Linux 9.6 的 Ansible 控制机上执行。
+**软件包源供 DNF 使用。** 在 Rocky Linux 9.6 的 Ansible 控制机上，先添加 HashiCorp 的 RPM 仓库，再用 `dnf install -y terraform` 从中下载并安装 Terraform 命令行工具。
 
 ```bash
 dnf install -y dnf-plugins-core
@@ -19,6 +19,8 @@ terraform version
 ```
 
 ## 二、配置阿里云 Provider 镜像源
+
+**插件源供 Terraform 使用。** Provider 也是软件，它让 Terraform 能够调用不同平台的 API。执行 `terraform init` 时，Terraform 按项目配置安装所需插件。按下面的规则，阿里云插件从阿里云镜像源下载，其他插件（如 `hashicorp/time`）从各自的原始来源下载。
 
 以下命令会覆盖已有的 `/root/.terraformrc`，如有其他配置请先备份。
 
