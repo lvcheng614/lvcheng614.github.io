@@ -1,7 +1,7 @@
 baseURL = "https://lvcheng614.github.io/"
 locale = "zh-CN"
 defaultContentLanguage = "zh"
-title = "lv cheng · 云原生技术实验室"
+title = "LC Tech Lab"
 theme = "hugo-theme-stack"
 hasCJKLanguage = true
 enableRobotsTXT = true
