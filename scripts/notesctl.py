@@ -3,8 +3,8 @@
 import argparse, datetime, json, os, re, sys
 from pathlib import Path
 
-ROOT = Path('/root/blog/lvcheng614.github.io')
-PRIVATE = Path('/root/private-tech-notes')
+ROOT = Path(__file__).resolve().parent.parent
+PRIVATE = Path.home() / 'private-tech-notes'
 BEGIN = '# BEGIN TECH NOTES MENU (managed)'
 END = '# END TECH NOTES MENU (managed)'
 MENU = '''# BEGIN TECH NOTES MENU (managed)
@@ -23,21 +23,27 @@ description: "日常学习、部署实践、故障排查与知识沉淀。公开
 ---
 '''
 LAYOUT = '''{{ define "main" }}
-<header><div class="section-card"><div class="section-details">
-<h1 class="section-term">{{ .Title }}</h1>
-<h2 class="section-description">{{ .Description }}</h2>
-<p>按月份展开或收起技术记录。折叠仅影响显示，不代表访问权限。</p>
-</div></div></header>
-{{ range .RegularPages.ByDate.Reverse.GroupByDate "2006-01" }}
-<details open style="margin: 1.2rem 0;">
-<summary style="cursor:pointer; font-weight:600; padding:1rem 0;">{{ .Key }} · {{ len .Pages }} 篇</summary>
+
+<header>
+    <div class="section-card">
+        <div class="section-details">
+            <h1 class="section-term">{{ .Title }}</h1>
+            <h2 class="section-description">{{ .Description }}</h2>
+            <p>共 {{ len .RegularPages }} 篇技术随笔</p>
+        </div>
+    </div>
+</header>
+
 <section class="article-list--compact">
-{{ range .Pages }}{{ partial "article-list/compact" . }}{{ end }}
+    {{ range .RegularPages.ByDate.Reverse }}
+        {{ partial "article-list/compact" . }}
+    {{ end }}
 </section>
-</details>
-{{ end }}
+
 {{ partialCached "footer/footer" . }}
+
 {{ end }}
+
 {{ define "right-sidebar" }}{{ end }}
 '''
 POSTS = [

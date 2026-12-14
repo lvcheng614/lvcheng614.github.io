@@ -3,3 +3,20 @@
 /.hugo_build.lock
 *.bak
 .DS_Store
+
+# Local credentials and private configuration
+.env
+.env.*
+!.env.example
+*.key
+*.pem
+*.p12
+*.pfx
+id_rsa
+id_ed25519
+kubeconfig
+kubeconfig.*
+.kube/
+.ssh/
+private-tech-notes/
+__pycache__/

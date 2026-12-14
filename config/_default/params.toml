@@ -1,9 +1,6 @@
 mainSections = ["post"]
 rssFullContent = true
 
-[footer]
-    since = 2026
-
 [sidebar]
     emoji = ""
     subtitle = "Cloud Native | DevOps | SRE | Platform Engineering | AI Infra"
