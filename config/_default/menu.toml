@@ -48,7 +48,7 @@
 
 [[main]]
     identifier = "about"
-    name = "关于我"
+    name = "关于本站"
     url = "/about/"
     weight = 70
     [main.params]
