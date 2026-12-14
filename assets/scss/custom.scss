@@ -264,3 +264,15 @@
     }
 }
 
+
+/* Hide article dates globally */
+.article-time--published,
+svg:has(+ .article-time--published),
+.article-list--compact time[datetime],
+.article-lastmod {
+    display: none !important;
+}
+
+.article-details div:has(> .article-time--published):not(:has(> .article-time--reading)) {
+    display: none !important;
+}
