@@ -66,7 +66,7 @@
     identifier = "tech-notes"
     name = "技术随笔"
     url = "/notes/"
-    weight = 35
+    weight = 15
     [main.params]
         icon = "archives"
 # END TECH NOTES MENU (managed)
